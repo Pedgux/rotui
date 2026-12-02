@@ -42,7 +42,7 @@ impl Renderer {
 }
 
 // Cleans up on drop.
-pub(crate) struct TermGuard;
+struct TermGuard;
 
 impl Drop for TermGuard {
     fn drop(&mut self) {
