@@ -8,8 +8,8 @@ use crossterm::{
 use std::io::{self, Write};
 
 pub(crate) struct TerminalScreen {
-    pub front: Buffer,
-    pub back: Buffer,
+    pub(crate) front: Buffer,
+    pub(crate) back: Buffer,
 }
 
 impl TerminalScreen {

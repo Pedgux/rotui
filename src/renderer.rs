@@ -7,7 +7,7 @@ use crate::screen::TerminalScreen;
 pub struct Renderer {
     screen: TerminalScreen,
     writer: BufWriter<io::Stdout>,
-    _guard: TermGuard, // keep last, see below
+    _guard: TermGuard, //fields drop in order, so the writer flushes before the terminal is restored
 }
 
 impl Renderer {
