@@ -7,7 +7,7 @@ use crossterm::{
 };
 use std::io::{self, Write};
 
-pub struct TerminalScreen {
+pub(crate) struct TerminalScreen {
     pub front: Buffer,
     pub back: Buffer,
 }
