@@ -30,7 +30,7 @@ impl Default for Color {
 }
 
 impl Color {
-    pub fn to_ct(self) -> Clr {
+    pub(crate) fn to_ct(self) -> Clr {
         match self {
             Color::Reset => Clr::Reset,
             Color::Rgb(r, g, b) => Clr::Rgb { r, g, b },
