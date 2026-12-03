@@ -4,23 +4,54 @@ use std::io::{self, BufWriter, Write};
 use crate::buffer::Buffer;
 use crate::screen::TerminalScreen;
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static RESTORED: AtomicBool = AtomicBool::new(false);
+
+fn restore_terminal() {
+    if RESTORED.swap(true, Ordering::SeqCst) {
+        return; // already restored (by the panic hook, or a previous drop)
+    }
+    let _ = crossterm::execute!(
+        io::stdout(),
+        crossterm::style::ResetColor,
+        cursor::Show,
+        terminal::LeaveAlternateScreen,
+    );
+    let _ = terminal::disable_raw_mode();
+}
+
+fn install_panic_hook() {
+    use std::sync::Once;
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        let original = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            restore_terminal();
+            original(info);
+        }));
+    });
+}
+
 pub struct Renderer {
     screen: TerminalScreen,
     writer: BufWriter<io::Stdout>,
-    _guard: TermGuard, //fields drop in order, so the writer flushes before the terminal is restored
+    _guard: TermGuard,
 }
 
 impl Renderer {
     pub fn new() -> io::Result<Self> {
         terminal::enable_raw_mode()?;
+        RESTORED.store(false, Ordering::SeqCst);
         let guard = TermGuard;
 
         let mut stdout = io::stdout();
         stdout.execute(terminal::EnterAlternateScreen)?;
         stdout.execute(cursor::Hide)?;
 
-        let (w, h) = terminal::size()?;
+        install_panic_hook();
 
+        let (w, h) = terminal::size()?;
         Ok(Self {
             screen: TerminalScreen::new(w, h),
             writer: BufWriter::with_capacity(65536, stdout),
@@ -41,18 +72,25 @@ impl Renderer {
     }
 }
 
+impl Drop for Renderer {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            // The panic hook already restored the main screen and printed
+            // the message. Whatever is sitting in this BufWriter is stale
+            // frame data (cursor moves, glyphs) aimed at the alt screen —
+            // flushing it now would paint over the panic text.
+            let stale = std::mem::replace(&mut self.writer, BufWriter::new(io::stdout()));
+            std::mem::forget(stale);
+        }
+        // Normal exit: do nothing. The field's own Drop flushes as usual.
+    }
+}
+
 // Cleans up on drop.
 struct TermGuard;
 
 impl Drop for TermGuard {
     fn drop(&mut self) {
-        let _ = crossterm::execute!(
-            io::stdout(),
-            crossterm::style::ResetColor,
-            crossterm::cursor::Show,
-            terminal::LeaveAlternateScreen,
-            cursor::Show,
-        );
-        let _ = terminal::disable_raw_mode();
+        restore_terminal();
     }
 }

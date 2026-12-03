@@ -1,4 +1,6 @@
-use crate::{Cell, Color};
+use unicode_width::UnicodeWidthChar;
+
+use crate::{Cell, Color, cell::CONTINUATION};
 
 pub struct Buffer {
     pub width: u16,
@@ -28,19 +30,53 @@ impl Buffer {
         (y as usize) * (self.width as usize) + (x as usize)
     }
 
+    /// Clamp a cell for the given column and buffer width.
+    /// Replaces the symbol with ' ' if it's a control char, zero-width,
+    /// or too wide to fit. Returns the column advance.
+    #[inline]
+    fn clamp_cell(cell: &mut Cell, x: u16, buf_width: u16) -> u16 {
+        let w = cell.symbol.width().unwrap_or(1);
+        if w == 0 || cell.symbol.is_control() || (x as u32 + w as u32) > buf_width as u32 {
+            cell.symbol = ' ';
+            1
+        } else {
+            w as u16
+        }
+    }
+
     #[inline]
     pub fn set(&mut self, x: u16, y: u16, mut cell: Cell) {
         if self.in_bounds(x, y) {
-            // ' '(space) doesn't have a foreground, so
-            // we can standardize to ease comparisons
+            let cw = Self::clamp_cell(&mut cell, x, self.width);
+
             if cell.symbol == ' ' {
                 cell.fg = Color::Reset;
             }
-            // mark the row as dirty
             self.dirty_rows[y as usize] = true;
-            // set the cell
             let idx = self.index_of(x, y);
+
+            // if the previous occupant was a wide char, clear its continuation
+            let prev_w = self.content[idx].symbol.width().unwrap_or(1);
+            if prev_w > 1 {
+                for i in 1..prev_w {
+                    if self.in_bounds(x + i as u16, y) {
+                        self.dirty_rows[y as usize] = true;
+                        self.content[idx + i] = Cell::default();
+                    }
+                }
+            }
+
             self.content[idx] = cell;
+
+            if cw > 1 {
+                for i in 1..cw {
+                    self.content[idx + i as usize] = Cell {
+                        symbol: CONTINUATION,
+                        fg: cell.fg,
+                        bg: cell.bg,
+                    };
+                }
+            }
         }
     }
 
@@ -51,8 +87,10 @@ impl Buffer {
             if !self.in_bounds(cursor_x, y) {
                 break;
             }
-            self.set(cursor_x, y, Cell { symbol, fg, bg });
-            cursor_x += 1;
+            let mut cell = Cell { symbol, fg, bg };
+            let advance = Self::clamp_cell(&mut cell, cursor_x, self.width);
+            self.set(cursor_x, y, cell);
+            cursor_x += advance;
         }
     }
 

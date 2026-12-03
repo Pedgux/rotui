@@ -1,10 +1,12 @@
 use crossterm::style::Color as Clr;
+// marker for the cells after unicode characters larger than 1
+pub(crate) const CONTINUATION: char = '\0';
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Cell {
-    pub symbol: char, // ASCII byte (1 byte)
-    pub fg: Color,    // Foreground color
-    pub bg: Color,    // Background color
+    pub symbol: char,
+    pub fg: Color, // Foreground color
+    pub bg: Color, // Background color
 }
 
 impl Default for Cell {

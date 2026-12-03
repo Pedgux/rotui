@@ -6,6 +6,7 @@ use crossterm::{
     style::{Print, SetBackgroundColor, SetForegroundColor},
 };
 use std::io::{self, Write};
+use unicode_width::UnicodeWidthChar;
 
 pub(crate) struct TerminalScreen {
     pub(crate) front: Buffer,
@@ -30,20 +31,29 @@ impl TerminalScreen {
             if !self.back.dirty_rows[y as usize] {
                 continue;
             }
+
             let row_start = y as usize * w;
             let back_row = &self.back.content[row_start..row_start + w];
             let front_row = &mut self.front.content[row_start..row_start + w];
+
             for (x, (new, old)) in back_row.iter().zip(front_row.iter_mut()).enumerate() {
-                let x = x as u16;
                 if new == old {
                     continue; // skip, no changes needed
+                }
+
+                let x = x as u16;
+                // fancy char width from the "unicode-width" crate.
+                let cell_width = new.symbol.width().unwrap_or(0) as u16;
+
+                if cell_width == 0 {
+                    *old = *new;
+                    continue;
                 }
 
                 // are we not in the spot?
                 match cursor {
                     Some((cx, cy)) if cx == x && cy == y => {} // already there, emit nothing
-                    Some((cx, cy)) if cy == y => {
-                        // same row: the diff walks left to right, so x > cx always
+                    Some((cx, cy)) if cy == y && x >= cx => {
                         queue!(writer, MoveRight(x - cx))?;
                     }
                     _ => {
@@ -51,6 +61,7 @@ impl TerminalScreen {
                         queue!(writer, MoveTo(x, y))?;
                     }
                 }
+
                 if new.symbol != ' ' {
                     // is the fg not right?
                     if fg != Some(new.fg) {
@@ -66,10 +77,12 @@ impl TerminalScreen {
                 }
 
                 queue!(writer, Print(new.symbol))?;
-                cursor = if x + 1 >= w as u16 {
+                // this used to be if x + 1, changed with addition of cell_width
+                cursor = if x + cell_width >= w as u16 {
                     None // Force MoveTo on next iteration if line wrapped
                 } else {
-                    Some((x + 1, y))
+                    // this too
+                    Some((x + cell_width, y))
                 };
                 *old = *new;
             }
