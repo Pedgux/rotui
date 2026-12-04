@@ -95,6 +95,29 @@ impl Buffer {
     }
 
     #[inline]
+    pub fn set_rect(&mut self, cell: &Cell, x: u16, y: u16, w: u16, h: u16, fill: bool) {
+        // quick check to throwaway bad calls. Checks the left-top & right-bottom corners.
+        if !self.in_bounds(x, y) || !self.in_bounds(x + w - 1, y + h - 1) {
+            return;
+        }
+        let line = &cell.symbol.to_string().repeat(w as usize);
+
+        for pos_y in y..y + h {
+            // left n right
+            self.set(x, pos_y, *cell);
+            self.set(x + w - 1, pos_y, *cell);
+
+            if pos_y == y || pos_y == y + h - 1 {
+                // top n bottom
+                self.set_str(line, x, pos_y, cell.fg, cell.bg);
+            } else if fill == true {
+                // the rest
+                self.set_str(line, x, pos_y, cell.fg, cell.bg);
+            }
+        }
+    }
+
+    #[inline]
     pub fn get(&self, x: u16, y: u16) -> Option<&Cell> {
         if self.in_bounds(x, y) {
             let idx = self.index_of(x, y);
