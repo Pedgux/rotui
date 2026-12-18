@@ -44,7 +44,6 @@ impl Buffer {
         }
     }
 
-    #[inline]
     pub fn set(&mut self, x: u16, y: u16, mut cell: Cell) {
         if self.in_bounds(x, y) {
             let cw = Self::clamp_cell(&mut cell, x, self.width);
@@ -80,7 +79,6 @@ impl Buffer {
         }
     }
 
-    #[inline]
     pub fn set_str(&mut self, string: &str, x: u16, y: u16, fg: Color, bg: Color) {
         let mut cursor_x = x;
         for symbol in string.chars() {
@@ -94,13 +92,20 @@ impl Buffer {
         }
     }
 
-    #[inline]
     pub fn set_rect(&mut self, cell: &Cell, x: u16, y: u16, w: u16, h: u16, fill: bool) {
+        // let's not underflow on the next .in_bounds() call hahaaa...
+        if w == 0 || h == 0 {
+            return;
+        }
         // quick check to throwaway bad calls. Checks the left-top & right-bottom corners.
         if !self.in_bounds(x, y) || !self.in_bounds(x + w - 1, y + h - 1) {
             return;
         }
-        let line = &cell.symbol.to_string().repeat(w as usize);
+
+        let sym_w = cell.symbol.width().unwrap_or(1).max(1) as u16;
+        let line: String = std::iter::repeat(cell.symbol)
+            .take((w / sym_w) as usize)
+            .collect();
 
         for pos_y in y..y + h {
             // left n right
@@ -109,10 +114,10 @@ impl Buffer {
 
             if pos_y == y || pos_y == y + h - 1 {
                 // top n bottom
-                self.set_str(line, x, pos_y, cell.fg, cell.bg);
+                self.set_str(&line, x, pos_y, cell.fg, cell.bg);
             } else if fill == true {
                 // the rest
-                self.set_str(line, x, pos_y, cell.fg, cell.bg);
+                self.set_str(&line, x, pos_y, cell.fg, cell.bg);
             }
         }
     }
@@ -138,5 +143,9 @@ impl Buffer {
         } else {
             None
         }
+    }
+
+    pub fn clear(&mut self) {
+        self.content.fill(Cell::default())
     }
 }
