@@ -1,5 +1,5 @@
 use crossterm::style::Color as Clr;
-// marker for the cells after unicode characters larger than 1
+// marker for the cells after unicode characters wider than 1
 pub(crate) const CONTINUATION: char = '\0';
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

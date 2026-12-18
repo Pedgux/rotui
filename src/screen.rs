@@ -1,5 +1,7 @@
 use crate::Buffer;
 use crate::Color;
+use crossterm::terminal::BeginSynchronizedUpdate;
+use crossterm::terminal::EndSynchronizedUpdate;
 use crossterm::{
     cursor::{MoveRight, MoveTo},
     queue,
@@ -27,6 +29,8 @@ impl TerminalScreen {
         let mut fg: Option<Color> = None; // last fg emitted
         let mut bg: Option<Color> = None; // last bg emitted
 
+        let mut began = false; // lazy flag for DEC 2026 sync
+
         for y in 0..self.back.height {
             if !self.back.dirty_rows[y as usize] {
                 continue;
@@ -48,6 +52,13 @@ impl TerminalScreen {
                 if cell_width == 0 {
                     *old = *new;
                     continue;
+                }
+
+                // Begin the DEC 2026 sync lazily which mitigates screen tearing
+                // It's really important that is is after those skip checks above
+                if !began {
+                    began = true;
+                    queue!(writer, BeginSynchronizedUpdate)?;
                 }
 
                 // are we not in the spot?
@@ -86,6 +97,10 @@ impl TerminalScreen {
                 };
                 *old = *new;
             }
+        }
+        // End the DEC 2026 sync. Now we can flush (elsewhere).
+        if began {
+            queue!(writer, EndSynchronizedUpdate)?;
         }
         self.back.dirty_rows.fill(false);
         Ok(())

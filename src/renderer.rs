@@ -76,13 +76,15 @@ impl Drop for Renderer {
     fn drop(&mut self) {
         if std::thread::panicking() {
             // The panic hook already restored the main screen and printed
-            // the message. Whatever is sitting in this BufWriter is stale
-            // frame data (cursor moves, glyphs) aimed at the alt screen —
-            // flushing it now would paint over the panic text.
+            // the error message. Whatever is sitting in this BufWriter is
+            // stale frame data (cursor moves, glyphs) aimed at the alt
+            // screen — flushing it now would paint over the panic text.
             let stale = std::mem::replace(&mut self.writer, BufWriter::new(io::stdout()));
+            // a slight memory leak, which is fine as we are already panicking,
+            // the kernel will clean this.
             std::mem::forget(stale);
         }
-        // Normal exit: do nothing. The field's own Drop flushes as usual.
+        // Normal exit: do nothing.
     }
 }
 
