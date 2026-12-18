@@ -54,7 +54,7 @@ impl TerminalScreen {
                     continue;
                 }
 
-                // Begin the DEC 2026 sync lazily.
+                // Begin the DEC 2026 sync lazily which mitigates screen tearing
                 // It's really important that is is after those skip checks above
                 if !began {
                     began = true;
@@ -98,7 +98,7 @@ impl TerminalScreen {
                 *old = *new;
             }
         }
-        // End the DEC 2026 sync. Now we can render!
+        // End the DEC 2026 sync. Now we can flush (elsewhere).
         if began {
             queue!(writer, EndSynchronizedUpdate)?;
         }
