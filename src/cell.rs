@@ -19,16 +19,11 @@ impl Default for Cell {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Color {
+    #[default]
     Reset,
     Rgb(u8, u8, u8), // Truecolor (24-bit)
-}
-
-impl Default for Color {
-    fn default() -> Self {
-        Color::Reset
-    }
 }
 
 impl Color {

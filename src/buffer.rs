@@ -112,9 +112,7 @@ impl Buffer {
         }
 
         let sym_w = cell.symbol.width().unwrap_or(1).max(1) as u16;
-        let line: String = std::iter::repeat(cell.symbol)
-            .take((w / sym_w) as usize)
-            .collect();
+        let line: String = std::iter::repeat_n(cell.symbol, (w / sym_w) as usize).collect();
 
         for pos_y in y..y + h {
             // left n right
@@ -124,7 +122,7 @@ impl Buffer {
             if pos_y == y || pos_y == y + h - 1 {
                 // top n bottom
                 self.set_str(&line, x, pos_y, cell.fg, cell.bg);
-            } else if fill == true {
+            } else if fill {
                 // the rest
                 self.set_str(&line, x, pos_y, cell.fg, cell.bg);
             }
