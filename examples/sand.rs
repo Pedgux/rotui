@@ -26,7 +26,7 @@ fn main() -> io::Result<()> {
     };
 
     // before the loop
-    let tick = Duration::from_millis(30); // ~33 Hz physics
+    let tick = Duration::from_millis(30);
     let mut last_tick = Instant::now();
 
     loop {
