@@ -1,8 +1,9 @@
 use crossterm::{ExecutableCommand, cursor, terminal};
 use std::io::{self, BufWriter, Write};
 
-use crate::buffer::Buffer;
+use crate::Rect;
 use crate::screen::TerminalScreen;
+use crate::{Widget, buffer::Buffer};
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -69,6 +70,9 @@ impl Renderer {
         self.screen.render(&mut self.writer)?;
         self.writer.flush()?;
         Ok(())
+    }
+    pub fn render_widget<W: Widget>(&mut self, widget: &W, area: Rect) {
+        widget.render(&area, &mut self.screen.back);
     }
 }
 
