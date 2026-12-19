@@ -8,8 +8,10 @@ use std::io::{self, stdout};
 
 use std::time::{Duration, Instant};
 
+const SAND_SYMBOL: char = '█';
+
 fn free(b: &Buffer, x: u16, y: u16) -> bool {
-    b.get(x, y).is_some_and(|c| c.symbol != '#')
+    b.get(x, y).is_some_and(|c| c.symbol != SAND_SYMBOL)
 }
 
 fn main() -> io::Result<()> {
@@ -20,12 +22,11 @@ fn main() -> io::Result<()> {
 
     let yellow = Color::Rgb(255, 255, 0);
     let cell = Cell {
-        symbol: '#',
+        symbol: SAND_SYMBOL,
         fg: yellow,
         bg: Color::Reset,
     };
 
-    // before the loop
     let tick = Duration::from_millis(30);
     let mut last_tick = Instant::now();
 
@@ -53,7 +54,7 @@ fn main() -> io::Result<()> {
             for y in (0..r.buffer().height.saturating_sub(1)).rev() {
                 for x in 0..r.buffer().width {
                     let b = r.buffer();
-                    if !b.get(x, y).is_some_and(|c| c.symbol == '#') {
+                    if !b.get(x, y).is_some_and(|c| c.symbol == SAND_SYMBOL) {
                         continue;
                     }
 
