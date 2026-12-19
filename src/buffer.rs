@@ -82,6 +82,10 @@ impl Buffer {
         }
     }
 
+    pub fn set_char(&mut self, symbol: char, x: u16, y: u16, fg: Color, bg: Color) {
+        self.set(x, y, Cell { symbol, fg, bg });
+    }
+
     pub fn set_str(&mut self, string: &str, x: u16, y: u16, fg: Color, bg: Color) {
         let mut cursor_x = x;
         for symbol in string.chars() {
