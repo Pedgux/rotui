@@ -1,6 +1,6 @@
 use unicode_width::UnicodeWidthChar;
 
-use crate::{Cell, Color, cell::CONTINUATION};
+use crate::{Cell, Color, cell::CONTINUATION, helper::in_bounds};
 
 pub struct Buffer {
     pub width: u16,
@@ -20,10 +20,13 @@ impl Buffer {
         }
     }
 
+    // this is now replaced by the helper in_bounds() in helper.rs
+    /*
     #[inline]
     fn in_bounds(&self, x: u16, y: u16) -> bool {
         x < self.width && y < self.height
     }
+    */
 
     #[inline]
     fn index_of(&self, x: u16, y: u16) -> usize {
@@ -45,7 +48,7 @@ impl Buffer {
     }
 
     pub fn set(&mut self, x: u16, y: u16, mut cell: Cell) {
-        if self.in_bounds(x, y) {
+        if in_bounds(x, y, self.width, self.height) {
             let cw = Self::clamp_cell(&mut cell, x, self.width);
 
             if cell.symbol == ' ' {
@@ -58,7 +61,7 @@ impl Buffer {
             let prev_w = self.content[idx].symbol.width().unwrap_or(1);
             if prev_w > 1 {
                 for i in 1..prev_w {
-                    if self.in_bounds(x + i as u16, y) {
+                    if in_bounds(x + i as u16, y, self.width, self.height) {
                         self.dirty_rows[y as usize] = true;
                         self.content[idx + i] = Cell::default();
                     }
@@ -82,7 +85,7 @@ impl Buffer {
     pub fn set_str(&mut self, string: &str, x: u16, y: u16, fg: Color, bg: Color) {
         let mut cursor_x = x;
         for symbol in string.chars() {
-            if !self.in_bounds(cursor_x, y) {
+            if !in_bounds(cursor_x, y, self.width, self.height) {
                 break;
             }
             let mut cell = Cell { symbol, fg, bg };
@@ -98,7 +101,9 @@ impl Buffer {
             return;
         }
         // quick check to throwaway bad calls. Checks the left-top & right-bottom corners.
-        if !self.in_bounds(x, y) || !self.in_bounds(x + w - 1, y + h - 1) {
+        if !in_bounds(x, y, self.width, self.height)
+            || !in_bounds(x + w - 1, y + h - 1, self.width, self.height)
+        {
             return;
         }
 
@@ -124,7 +129,7 @@ impl Buffer {
 
     #[inline]
     pub fn get(&self, x: u16, y: u16) -> Option<&Cell> {
-        if self.in_bounds(x, y) {
+        if in_bounds(x, y, self.width, self.height) {
             let idx = self.index_of(x, y);
             Some(&self.content[idx])
         } else {
@@ -134,7 +139,7 @@ impl Buffer {
 
     #[inline]
     pub fn get_mut(&mut self, x: u16, y: u16) -> Option<&mut Cell> {
-        if self.in_bounds(x, y) {
+        if in_bounds(x, y, self.width, self.height) {
             // mark the row as dirty
             self.dirty_rows[y as usize] = true;
             // return the cell
