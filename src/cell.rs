@@ -13,8 +13,8 @@ impl Default for Cell {
     fn default() -> Self {
         Self {
             symbol: ' ',
-            fg: Color::Reset,
-            bg: Color::Reset,
+            fg: Color::default(),
+            bg: Color::default(),
         }
     }
 }
