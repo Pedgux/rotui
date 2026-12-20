@@ -1,5 +1,5 @@
 use crossterm::event::{self, Event, KeyCode};
-use rotui::{Block, BorderType, Color, Rect, Renderer};
+use rotui::{Block, Border, Color, Rect, Renderer, Style};
 use std::{io, time::Duration};
 
 fn main() -> io::Result<()> {
@@ -21,13 +21,15 @@ fn main() -> io::Result<()> {
             let area = f.area();
 
             // border around the whole screen
-            f.render_widget(Block::new().border_type(BorderType::Rounded), area);
+            f.render_widget(
+                Block::new()
+                    .border(Border::Double)
+                    .style(Style::new().fg(Color::Rgb(255, 0, 0))),
+                area,
+            );
 
             // smaller box, inset by 2
-            f.render_widget(
-                Block::new().border_type(BorderType::Rounded),
-                Rect::new(2, 1, 20, 5),
-            );
+            f.render_widget(Block::new().border(Border::Rounded), Rect::new(2, 1, 20, 5));
 
             // text that moves, to prove the clear works
             let x = 4 + (tick / 2) % 14;

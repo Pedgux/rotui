@@ -12,7 +12,7 @@ pub use cell::{Cell, Color};
 pub use frame::Frame;
 pub use layout::Rect;
 pub use renderer::Renderer;
-pub use widget::{Block, BorderType, Widget};
+pub use widget::{Block, Border, Style, Widget};
 
 // --note to self--
 // let's try to make something like layouts & widgets here sometime.
