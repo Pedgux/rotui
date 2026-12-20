@@ -64,10 +64,6 @@ impl Renderer {
         (self.screen.back.width, self.screen.back.height)
     }
 
-    pub fn buffer(&mut self) -> &mut Buffer {
-        &mut self.screen.back
-    }
-
     fn render(&mut self) -> io::Result<()> {
         self.screen.render(&mut self.writer)?;
         self.writer.flush()?;
@@ -94,10 +90,6 @@ impl Renderer {
         self.screen.back.clear();
         f(&mut Frame::new(&mut self.screen.back));
         self.render()
-    }
-
-    pub fn render_widget<W: Widget>(&mut self, widget: W, area: Rect) {
-        widget.render(area, &mut self.screen.back);
     }
 }
 

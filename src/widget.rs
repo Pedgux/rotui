@@ -43,7 +43,7 @@ pub struct BorderSet {
 }
 
 impl Border {
-    pub fn set(self) -> BorderSet {
+    pub(crate) fn set(self) -> BorderSet {
         match self {
             Border::Light => BorderSet {
                 top_left: '┌',
