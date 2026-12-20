@@ -105,4 +105,11 @@ impl TerminalScreen {
         self.back.dirty_rows.fill(false);
         Ok(())
     }
+
+    // resizes & clears the buffers.
+    pub fn resize(&mut self, width: u16, height: u16) {
+        self.front = Buffer::new(width, height);
+        self.back = Buffer::new(width, height);
+        self.back.clear();
+    }
 }

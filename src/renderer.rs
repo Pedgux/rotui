@@ -1,8 +1,8 @@
-use crossterm::{ExecutableCommand, cursor, terminal};
+use crossterm::{ExecutableCommand, cursor, queue, terminal};
 use std::io::{self, BufWriter, Write};
 
-use crate::Rect;
 use crate::screen::TerminalScreen;
+use crate::{Frame, Rect};
 use crate::{Widget, buffer::Buffer};
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -63,16 +63,41 @@ impl Renderer {
     pub fn size(&self) -> (u16, u16) {
         (self.screen.back.width, self.screen.back.height)
     }
+
     pub fn buffer(&mut self) -> &mut Buffer {
         &mut self.screen.back
     }
-    pub fn render(&mut self) -> io::Result<()> {
+
+    fn render(&mut self) -> io::Result<()> {
         self.screen.render(&mut self.writer)?;
         self.writer.flush()?;
         Ok(())
     }
-    pub fn render_widget<W: Widget>(&mut self, widget: &W, area: Rect) {
-        widget.render(&area, &mut self.screen.back);
+
+    fn autoresize(&mut self) -> io::Result<()> {
+        let (w, h) = terminal::size()?;
+        if (w, h) == self.size() {
+            return Ok(());
+        }
+        self.screen.resize(w, h);
+        // front is blank now, so the real terminal has to be blank too,
+        // otherwise the diff skips cells and old garbage stays on screen
+        queue!(self.writer, terminal::Clear(terminal::ClearType::All))?;
+        Ok(())
+    }
+
+    pub fn draw<F>(&mut self, f: F) -> io::Result<()>
+    where
+        F: FnOnce(&mut Frame),
+    {
+        self.autoresize()?;
+        self.screen.back.clear();
+        f(&mut Frame::new(&mut self.screen.back));
+        self.render()
+    }
+
+    pub fn render_widget<W: Widget>(&mut self, widget: W, area: Rect) {
+        widget.render(area, &mut self.screen.back);
     }
 }
 

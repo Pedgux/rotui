@@ -11,8 +11,8 @@ impl Rect {
         Self {
             x,
             y,
-            width,
-            height,
+            width: width.min(u16::MAX - x), // x + width must fit in the u16
+            height: height.min(u16::MAX - y), // y + height must fit in the u16
         }
     }
 

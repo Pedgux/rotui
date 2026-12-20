@@ -1,5 +1,6 @@
 mod buffer;
 mod cell;
+mod frame;
 mod helper;
 mod layout;
 mod renderer;
@@ -8,9 +9,10 @@ mod widget;
 
 pub use buffer::Buffer;
 pub use cell::{Cell, Color};
+pub use frame::Frame;
 pub use layout::Rect;
 pub use renderer::Renderer;
-pub use widget::{Block, Widget};
+pub use widget::{Block, BorderType, Widget};
 
 // --note to self--
 // let's try to make something like layouts & widgets here sometime.
