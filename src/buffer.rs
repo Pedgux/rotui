@@ -153,6 +153,7 @@ impl Buffer {
     }
 
     pub fn clear(&mut self) {
+        self.dirty_rows.fill(true);
         self.content.fill(Cell::default())
     }
 }
